@@ -1,5 +1,7 @@
 let custId = null, shopId = null, shopChannel = null, loadNo = 0;
 
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadShop(); });
 db.auth.onAuthStateChange((event, session) => setTimeout(() => startCustomer(session), 0));
 
 async function startCustomer(session) {
@@ -26,9 +28,11 @@ async function startCustomer(session) {
         <h2 id="mine"></h2>
         <button id="book">احجز دوري</button>
         <button id="cancel">إلغاء الحجز</button>
+        <button id="bell" class="dark">🔔 فعّل الإشعارات</button>
       </div>
     </div>`);
 
+  $("bell").onclick = askPermission;
   $("search").onclick = async () => {
     const u = $("q").value.trim().toLowerCase();
     const { data } = await db.from("profiles").select("id, display_name")
@@ -37,7 +41,6 @@ async function startCustomer(session) {
     openShop(data.id, data.display_name);
   };
 
-  // إذا عنده حجز، افتح عند حلاقه مباشرة
   const { data: active } = await db.from("bookings").select("barber_id")
     .eq("customer_id", id).eq("status", "waiting").maybeSingle();
   if (active) {
@@ -65,7 +68,7 @@ async function loadShop() {
   if (!id) return;
   const [shop, queue, mine] = await Promise.all([
     db.from("barbers").select("accepting").eq("id", id).single(),
-    db.from("bookings").select("customer_id, profiles!customer_id(display_name)")
+    db.from("bookings").select("id, customer_id, profiles!customer_id(display_name)")
       .eq("barber_id", id).eq("status", "waiting").order("id"),
     db.from("bookings").select("barber_id")
       .eq("customer_id", custId).eq("status", "waiting").maybeSingle()
@@ -87,12 +90,34 @@ async function loadShop() {
   }));
   $("mine").textContent =
     pos === 0 ? "هلأ دورك! ✂️" :
+    pos === 1 ? "جهّز حالك، إنت التالي!" :
     pos > 0 ? "قبلك " + pos :
     mine.data ? "عندك حجز عند حلاق ثاني" : "";
   $("book").hidden = !!mine.data || !shop.data.accepting;
   $("cancel").hidden = !mine.data;
-  $("book").onclick = () => custAct("book_turn", { p_barber: id });
+  $("bell").hidden = !mine.data || !("Notification" in window) || Notification.permission !== "default";
+  $("book").onclick = () => { askPermission(); custAct("book_turn", { p_barber: id }); };
   $("cancel").onclick = () => custAct("cancel_booking");
+  if (pos === 1) alertNext(list[pos].id);
+}
+
+async function askPermission() {
+  if ("Notification" in window && Notification.permission === "default") {
+    await Notification.requestPermission();
+    loadShop();
+  }
+}
+
+// إشعار مرة واحدة لكل حجز
+async function alertNext(booking) {
+  if (localStorage.getItem("alerted") === String(booking)) return;
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  localStorage.setItem("alerted", String(booking));
+  const reg = await navigator.serviceWorker.ready;
+  reg.showNotification("دورك قرّب! ✂️", {
+    body: "ضايل شخص واحد على الكرسي، إنت التالي.",
+    icon: "icon-192.png", vibrate: [300, 150, 300], dir: "rtl", tag: "turn"
+  });
 }
 
 async function custAct(name, args) {
