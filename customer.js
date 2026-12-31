@@ -127,3 +127,4 @@ async function custAct(name, args) {
   $("book").disabled = $("cancel").disabled = false;
   loadShop();
 }
+document.addEventListener("click", () => { if (custId) askPermission(); });
