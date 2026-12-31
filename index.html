@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دورك</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f5eedc;font-family:Cairo,sans-serif;padding:24px}
+main{max-width:400px;margin:auto}
+h1{color:#d4af37;font-size:56px;text-align:center;margin:16px 0}
+.pole{height:8px;border-radius:8px;margin-bottom:24px;background:repeating-linear-gradient(45deg,#d4af37 0 12px,#000 12px 24px)}
+input,select,button{width:100%;padding:14px;margin-top:12px;border-radius:10px;font:inherit;border:1px solid #6b5a1e;background:#141414;color:#f5eedc}
+button{background:#d4af37;color:#000;font-weight:700;border:0}
+button.link{background:none;color:#d4af37}
+#msg{text-align:center;min-height:24px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>دورك</h1>
+<div class="pole"></div>
+
+<form id="form">
+  <input id="name" placeholder="الاسم الظاهر" maxlength="40" hidden>
+  <input id="user" placeholder="اسم المستخدم (إنجليزي)" autocapitalize="none" dir="auto" required>
+  <input id="pass" type="password" placeholder="كلمة المرور (6 خانات على الأقل)" minlength="6" required>
+  <select id="role" hidden>
+    <option value="customer">أنا زبون</option>
+    <option value="barber">أنا حلاق</option>
+  </select>
+  <button id="go">تسجيل الدخول</button>
+  <button type="button" class="link" id="swap">ما عندي حساب، إنشاء حساب</button>
+</form>
+
+<section id="home" hidden>
+  <h2 id="hello"></h2>
+  <button id="out">تسجيل الخروج</button>
+</section>
+<p id="msg"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = supabase.createClient(
+  "https://cavxoomcddbzwrykorge.supabase.co",
+  "sb_publishable_1yRtK4tUHPNzQeQrJ7QYIw_ZuhJnAsv");
+const $ = id => document.getElementById(id);
+let signup = false;
+
+$("swap").onclick = () => {
+  signup = !signup;
+  $("name").hidden = $("role").hidden = !signup;
+  $("go").textContent = signup ? "إنشاء الحساب" : "تسجيل الدخول";
+  $("swap").textContent = signup ? "عندي حساب، تسجيل الدخول" : "ما عندي حساب، إنشاء حساب";
+  $("msg").textContent = "";
+};
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const user = $("user").value.trim().toLowerCase();
+  const name = $("name").value.trim();
+  if (!/^[a-z0-9_]{3,20}$/.test(user))
+    return $("msg").textContent = "اسم المستخدم: 3 إلى 20 حرف إنجليزي أو رقم أو _";
+  if (signup && !name) return $("msg").textContent = "اكتب الاسم الظاهر";
+  const login = { email: user + "@dawrak.app", password: $("pass").value };
+  $("go").disabled = true;
+  $("msg").textContent = "لحظة...";
+  const { error } = signup
+    ? await db.auth.signUp({ ...login, options: { data: { display_name: name, role: $("role").value } } })
+    : await db.auth.signInWithPassword(login);
+  $("go").disabled = false;
+  if (error) {
+    $("msg").textContent =
+      error.message.includes("already registered") ? "اسم المستخدم محجوز" :
+      error.message.includes("Invalid login") ? "اسم المستخدم أو كلمة المرور غلط" :
+      "خطأ: " + error.message;
+    return;
+  }
+  show();
+};
+
+async function show() {
+  const { data: { session } } = await db.auth.getSession();
+  $("form").hidden = !!session;
+  $("home").hidden = !session;
+  $("msg").textContent = "";
+  if (!session) return;
+  const { data, error } = await db.from("profiles")
+    .select("display_name, role").eq("id", session.user.id).single();
+  if (error) return $("msg").textContent = "خطأ: " + error.message;
+  $("hello").textContent = "أهلاً " + data.display_name +
+    (data.role === "barber" ? " (حلاق)" : " (زبون)");
+}
+
+$("out").onclick = async () => { await db.auth.signOut(); show(); };
+show();
+</script>
+<script src="barber.js"></script>
+<script src="customer.js"></script>
+</body>
+</html>
