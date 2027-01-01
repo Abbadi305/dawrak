@@ -40,6 +40,25 @@ ol{list-style:none;padding:0;counter-reset:n}
 li{counter-increment:n;display:flex;gap:12px;align-items:center;text-align:start;background:#ffffff12;border:1px solid #ffffff1f;border-radius:18px;padding:12px;margin-top:8px}
 li::before{content:counter(n);min-width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#d9b26a;color:#140f05;font-weight:700}
 #msg{min-height:24px}
+body{background:linear-gradient(#0000,#000),url(bg.jpg) bottom/100% no-repeat fixed,radial-gradient(circle at 85% 5%,#d9b26a40,transparent 40%),#000;padding-bottom:130px}
+body.in #logo{max-width:170px}
+#form,#home{border-color:#d9b26a99;box-shadow:0 0 22px #d9b26a33,inset 0 1px 0 #ffffff40}
+#nav{position:fixed;bottom:14px;left:14px;right:14px;max-width:420px;margin:auto;display:flex;gap:6px;padding:6px;border-radius:44px;border:1px solid #d9b26a88;background:#1a140acc;backdrop-filter:blur(18px)}
+#nav button,#cards button{margin:0;background:none;border:1px solid transparent;color:#f7f0dd;box-shadow:none;line-height:1.5}
+#nav button{padding:8px 2px;font-size:13px}
+#nav button.on{border-color:#d9b26a;box-shadow:0 0 16px #d9b26a88;color:#f0d093}
+#nav b{display:block;font-size:22px}
+#cards{display:flex;gap:12px}
+#cards button{border-color:#d9b26a77;background:#ffffff0d;border-radius:24px;padding:22px 6px}
+#cards b{display:block;font-size:40px;color:#f0d093}
+#customer,#cards,#favs,#rates,#settings,#barber{display:none}
+body[data-view=home] #cards,body[data-view=home] #barber,body[data-view=search] #customer,body[data-view=favs] #favs,body[data-view=rates] #rates,body[data-view=settings] #settings{display:block}
+body[data-view=home][data-role=customer] #cards{display:flex}
+body:not([data-role=customer]) #cards{display:none}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid #d9b26a;flex:none}
+#preview{width:96px;height:96px}
+#out{background:linear-gradient(#e5484d,#a51d24);border-color:#ff8589;color:#fff}
+.stars button{width:auto;background:none;border:0;box-shadow:none;color:#f0d093;font-size:28px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -67,10 +86,30 @@ li::before{content:counter(n);min-width:30px;height:30px;line-height:30px;text-a
 
 <section id="home" hidden>
   <h2 id="hello"></h2>
-  <button id="out" class="dark">تسجيل الخروج</button>
+  <div id="cards">
+    <button id="goSearch"><b>🔍</b>البحث</button>
+    <button id="goFavs"><b>♥</b>المفضلين</button>
+  </div>
+  <div id="favs"></div>
+  <div id="rates"></div>
+  <div id="settings">
+    <img id="preview" class="av" src="icon-192.png" alt="">
+    <p>صورة شخصية (بتظهر للجميع)</p>
+    <input id="photo" type="file" accept="image/*">
+    <input id="sName" placeholder="الاسم الظاهر" maxlength="40">
+    <input id="sUser" placeholder="اسم المستخدم" dir="ltr" autocapitalize="none">
+    <input id="sPhone" type="tel" placeholder="رقم الهاتف" dir="ltr">
+    <button id="save">حفظ التعديلات</button>
+    <button id="out">تسجيل الخروج</button>
+  </div>
 </section>
 <p id="msg"></p>
 </main>
+<nav id="nav" hidden>
+  <button data-go="home"><b>⌂</b>الرئيسية</button>
+  <button data-go="rates"><b>☆</b>التقييمات</button>
+  <button data-go="settings"><b>⚙</b>الإعدادات</button>
+</nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -152,5 +191,6 @@ show();
 </script>
 <script src="barber.js"></script>
 <script src="customer.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

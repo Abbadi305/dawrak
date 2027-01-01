@@ -37,7 +37,7 @@ async function loadQueue() {
   if (!id) return;
   const shop = await db.from("barbers").select("accepting").eq("id", id).single();
   const queue = await db.from("bookings")
-    .select("id, customer_id, profiles!customer_id(display_name)")
+    .select("id, customer_id, profiles!customer_id(display_name, avatar_url)")
     .eq("barber_id", id).eq("status", "waiting").order("id");
   if (id !== barberId || !$("barber")) return;
   if (shop.error || queue.error)
@@ -69,7 +69,7 @@ async function loadQueue() {
   $("current").replaceChildren(first ? person(first, "الحالي: ") : "ما في زبائن");
   $("list").replaceChildren(...rest.map(b => {
     const li = document.createElement("li");
-    li.append(person(b, ""));
+    li.append(avatar(b.profiles.avatar_url), person(b, ""));
     return li;
   }));
   $("finish").disabled = !first;

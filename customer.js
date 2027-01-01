@@ -27,6 +27,7 @@ async function startCustomer(session) {
       <button id="search">بحث</button>
       <div id="shop" hidden>
         <h2 id="sname"></h2>
+        <button id="fav" class="dark"></button>
         <p id="state"></p>
         <h3 id="scount"></h3>
         <ol id="slist"></ol>
@@ -67,6 +68,7 @@ async function startCustomer(session) {
 
 function openShop(id, name) {
   shopId = id;
+  paintFav(id);
   $("msg").textContent = "";
   $("sname").textContent = "الحلاق: " + name;
   if (shopChannel) db.removeChannel(shopChannel);
@@ -83,7 +85,7 @@ async function loadShop() {
   if (!id) return;
   const [shop, queue, mine] = await Promise.all([
     db.from("barbers").select("accepting").eq("id", id).single(),
-    db.from("bookings").select("id, customer_id, profiles!customer_id(display_name)")
+    db.from("bookings").select("id, customer_id, profiles!customer_id(display_name, avatar_url)")
       .eq("barber_id", id).eq("status", "waiting").order("id"),
     db.from("bookings").select("barber_id")
       .eq("customer_id", custId).eq("status", "waiting").maybeSingle()
@@ -101,6 +103,7 @@ async function loadShop() {
     const li = document.createElement("li");
     li.textContent = b.profiles.display_name +
       (i === 0 ? " (على الكرسي)" : "") + (i === pos ? " ← أنت" : "");
+    li.prepend(avatar(b.profiles.avatar_url));
     return li;
   }));
   $("mine").textContent =
