@@ -138,3 +138,28 @@ async function loadRates() {
   }));
   $("rates").replaceChildren(el("h2", rows.length ? "قيّم حلاقك" : "بتقدر تقيّم بعد أول حلاقة"), ...rows);
 }
+$("out").insertAdjacentHTML("afterend", `
+  <button id="delOpen" class="link">حذف الحساب</button>
+  <div id="delBox" hidden>
+    <p>الحذف نهائي وما بترجع بياناتك</p>
+    <input id="delPass" type="password" placeholder="اكتب كلمة المرور">
+    <button id="delGo">تأكيد حذف الحساب</button>
+  </div>`);
+$("delGo").style.cssText = "background:#a51d24;border-color:#ff8589;color:#fff";
+$("delOpen").onclick = () => { $("delBox").hidden = !$("delBox").hidden; };
+
+$("delGo").onclick = async () => {
+  const password = $("delPass").value;
+  if (!password) return $("msg").textContent = "اكتب كلمة المرور";
+  $("delGo").disabled = true;
+  let { error } = await db.auth.signInWithPassword({ email: me.username + "@dawrak.app", password });
+  if (!error) {
+    await db.storage.from("avatars").remove([me.id + "/avatar.jpg"]);
+    ({ error } = await db.rpc("delete_account", { p_password: password }));
+  }
+  $("delGo").disabled = false;
+  if (error) return $("msg").textContent =
+    error.message.includes("Invalid login") ? "كلمة المرور غلط" : "خطأ: " + error.message;
+  await db.auth.signOut({ scope: "local" });
+  location.reload();
+};
