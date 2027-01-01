@@ -128,7 +128,7 @@ function cleanPhone(v) {
 function mode(value) {
   signup = value;
   $("name").hidden = !signup;
-  $("phone").hidden = !(signup && role === "customer");
+  $("phone").hidden = !signup;
   $("go").textContent = signup ? "إنشاء الحساب" : "تسجيل الدخول";
   $("swap").textContent = signup ? "عندي حساب، تسجيل الدخول" : "ما عندي حساب، إنشاء حساب";
   $("msg").textContent = "";
@@ -153,12 +153,12 @@ $("form").onsubmit = async e => {
     return $("msg").textContent = "اسم المستخدم: 3 إلى 20 حرف إنجليزي أو رقم أو _";
   if (signup && !name) return $("msg").textContent = "اكتب الاسم الظاهر";
   const phone = cleanPhone($("phone").value);
-  if (signup && role === "customer" && !phone) return $("msg").textContent = "اكتب رقم هاتف صحيح";
+  if (signup && !phone) return $("msg").textContent = "اكتب رقم هاتف صحيح";
   const login = { email: user + "@dawrak.app", password: $("pass").value };
   $("go").disabled = true;
   $("msg").textContent = "لحظة...";
   const { error } = signup
-    ? await db.auth.signUp({ ...login, options: { data: { display_name: name, role, ...(role === "customer" && { phone }) } } })
+    ? await db.auth.signUp({ ...login, options: { data: { display_name: name, role, phone } } })
     : await db.auth.signInWithPassword(login);
   $("go").disabled = false;
   if (error) {
@@ -192,5 +192,6 @@ show();
 <script src="barber.js"></script>
 <script src="customer.js"></script>
 <script src="app.js"></script>
+<script src="extra.js"></script>
 </body>
 </html>
