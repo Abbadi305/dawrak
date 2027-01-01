@@ -163,3 +163,41 @@ $("delGo").onclick = async () => {
   await db.auth.signOut({ scope: "local" });
   location.reload();
 };
+// شريط سفلي بحركة زجاجية سلسة
+(() => {
+  const nav = $("nav");
+  const svg = d => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#f0d093" stroke-width="1.8" stroke-linejoin="round">${d}</svg>`;
+  const icons = {
+    home: svg('<path fill="#f0d093" d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>'),
+    rates: svg('<path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/>'),
+    settings: svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path stroke-width="3" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>')
+  };
+  nav.querySelectorAll("button").forEach(b => b.querySelector("b").innerHTML = icons[b.dataset.go]);
+  document.head.insertAdjacentHTML("beforeend", `<style>
+    #nav{background:linear-gradient(160deg,#ffffff24,#ffffff08 45%,#d9b26a1c);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);box-shadow:0 12px 35px #000c,inset 0 1px 0 #ffffff55}
+    #nav button,#nav button.on{position:relative;z-index:1;border-color:transparent;box-shadow:none;transition:color .35s,transform .15s}
+    #nav button svg{transition:transform .45s cubic-bezier(.34,1.56,.64,1),filter .35s}
+    #nav button.on svg{transform:translateY(-3px) scale(1.15);filter:drop-shadow(0 0 7px #f0d093)}
+    #pill{position:absolute;top:6px;bottom:6px;left:0;border-radius:40px;border:1px solid #f0d093cc;pointer-events:none;
+      background:linear-gradient(170deg,#ffffff38,#ffffff05 45%,#d9b26a38);box-shadow:0 0 20px #d9b26a77,inset 0 1px 1px #ffffffaa,inset 0 -6px 14px #d9b26a44;
+      transition:transform .55s cubic-bezier(.34,1.3,.5,1),width .55s}
+    #home{animation:in .35s ease-out}
+    @keyframes in{from{opacity:0;transform:translateY(12px)}}
+    @media (prefers-reduced-motion:reduce){#pill,#nav button svg{transition:none}#home{animation:none}}
+  </style>`);
+  nav.insertAdjacentHTML("afterbegin", '<span id="pill"></span>');
+  const move = () => {
+    const on = nav.querySelector("button.on");
+    if (!on || !on.offsetWidth) return;
+    $("pill").style.width = on.offsetWidth + "px";
+    $("pill").style.transform = `translateX(${on.offsetLeft}px)`;
+  };
+  new MutationObserver(() => {
+    move();
+    // تمدد خفيف أثناء الانتقال مثل قطرة الزجاج
+    if (!matchMedia("(prefers-reduced-motion:reduce)").matches)
+      $("pill").animate([{ scale: "1 1" }, { scale: "1.18 .88", offset: .4 }, { scale: "1 1" }], { duration: 500, easing: "ease-out" });
+  }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  addEventListener("resize", move);
+  move();
+})();
