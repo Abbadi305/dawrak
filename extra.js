@@ -69,3 +69,24 @@ setInterval(() => {
 }, 500);
 setInterval(checkRate, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRate(); });
+// تسجيل التلفون للإشعارات والتطبيق مسكّر
+let pushFor = null;
+async function registerPush() {
+  if (me?.role !== "customer" || pushFor === me.id) return;
+  if (!("PushManager" in window) || Notification.permission !== "granted") return;
+  pushFor = me.id;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const r = await fetch("https://cavxoomcddbzwrykorge.supabase.co/functions/v1/push");
+      const { key } = await r.json();
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    const { error } = await db.rpc("save_push", { p_sub: sub.toJSON() });
+    if (error) throw error;
+  } catch (e) {
+    $("msg").textContent = "تعذّر تفعيل الإشعارات: " + e.message;
+  }
+}
+setInterval(registerPush, 3000);
