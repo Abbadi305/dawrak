@@ -95,7 +95,7 @@ body:not([data-role=customer]) #cards{display:none}
   <div id="settings">
     <img id="preview" class="av" src="icon-192.png" alt="">
     <p>صورة شخصية (بتظهر للجميع)</p>
-    <input id="photo" type="file" accept="image/*">
+    <label style="display:block;padding:14px;margin-top:12px;border:1px solid #d9b26a;border-radius:40px">📷 إضافة صورة شخصية<input id="photo" type="file" accept="image/*" hidden onchange="document.getElementById('preview').src=URL.createObjectURL(this.files[0])"></label>
     <input id="sName" placeholder="الاسم الظاهر" maxlength="40">
     <input id="sUser" placeholder="اسم المستخدم" dir="ltr" autocapitalize="none">
     <input id="sPhone" type="tel" placeholder="رقم الهاتف" dir="ltr">
