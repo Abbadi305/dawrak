@@ -7,8 +7,7 @@ async function startBarber(session) {
   if (id === barberId) return;
   barberId = id;
   if (channel) { db.removeChannel(channel); channel = null; }
-  const old = $("barber");
-  if (old) old.remove();
+  if ($("barber")) $("barber").remove();
   if (!id) return;
 
   const { data: me } = await db.from("profiles").select("role, username").eq("id", id).single();
@@ -35,20 +34,42 @@ async function startBarber(session) {
 
 async function loadQueue() {
   const id = barberId;
+  if (!id) return;
   const shop = await db.from("barbers").select("accepting").eq("id", id).single();
   const queue = await db.from("bookings")
-    .select("id, profiles!customer_id(display_name)")
+    .select("id, customer_id, profiles!customer_id(display_name)")
     .eq("barber_id", id).eq("status", "waiting").order("id");
   if (id !== barberId || !$("barber")) return;
   if (shop.error || queue.error)
     return $("msg").textContent = "خطأ: " + (shop.error || queue.error).message;
 
+  const phones = await db.from("phones").select("id, phone")
+    .in("id", queue.data.map(b => b.customer_id));
+  if (id !== barberId || !$("barber")) return;
+  const byId = Object.fromEntries((phones.data || []).map(p => [p.id, p.phone]));
+
+  // اسم الزبون وتحته رقمه بخط صغير (اضغط عليه للاتصال)
+  const person = (b, label) => {
+    const box = document.createElement("div");
+    box.textContent = label + b.profiles.display_name;
+    const phone = byId[b.customer_id];
+    if (phone) {
+      const a = document.createElement("a");
+      a.href = "tel:" + phone;
+      a.textContent = "📞 " + phone;
+      a.dir = "ltr";
+      a.style.cssText = "display:block;font-size:14px;color:#d9b26a;text-decoration:none";
+      box.append(a);
+    }
+    return box;
+  };
+
   const [first, ...rest] = queue.data;
   $("count").textContent = "عدد المنتظرين: " + rest.length;
-  $("current").textContent = first ? "الحالي: " + first.profiles.display_name : "ما في زبائن";
+  $("current").replaceChildren(first ? person(first, "الحالي: ") : "ما في زبائن");
   $("list").replaceChildren(...rest.map(b => {
     const li = document.createElement("li");
-    li.textContent = b.profiles.display_name;
+    li.append(person(b, ""));
     return li;
   }));
   $("finish").disabled = !first;

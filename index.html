@@ -57,6 +57,7 @@ li::before{content:counter(n);min-width:30px;height:30px;line-height:30px;text-a
 <form id="form" hidden>
   <h2 id="title"></h2>
   <input id="name" placeholder="الاسم الظاهر" maxlength="40" hidden>
+  <input id="phone" type="tel" dir="ltr" placeholder="رقم الهاتف" hidden>
   <input id="user" placeholder="اسم المستخدم (إنجليزي)" autocapitalize="none" dir="auto" required>
   <input id="pass" type="password" placeholder="كلمة المرور (6 خانات على الأقل)" minlength="6" required>
   <button id="go">تسجيل الدخول</button>
@@ -79,9 +80,16 @@ const db = supabase.createClient(
 const $ = id => document.getElementById(id);
 let signup = false, role = "customer";
 
+// يحوّل الأرقام العربية ويرجّع فراغ إذا الرقم غلط
+function cleanPhone(v) {
+  const n = v.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s-]/g, "");
+  return /^\+?[0-9]{9,15}$/.test(n) ? n : "";
+}
+
 function mode(value) {
   signup = value;
   $("name").hidden = !signup;
+  $("phone").hidden = !(signup && role === "customer");
   $("go").textContent = signup ? "إنشاء الحساب" : "تسجيل الدخول";
   $("swap").textContent = signup ? "عندي حساب، تسجيل الدخول" : "ما عندي حساب، إنشاء حساب";
   $("msg").textContent = "";
@@ -105,11 +113,13 @@ $("form").onsubmit = async e => {
   if (!/^[a-z0-9_]{3,20}$/.test(user))
     return $("msg").textContent = "اسم المستخدم: 3 إلى 20 حرف إنجليزي أو رقم أو _";
   if (signup && !name) return $("msg").textContent = "اكتب الاسم الظاهر";
+  const phone = cleanPhone($("phone").value);
+  if (signup && role === "customer" && !phone) return $("msg").textContent = "اكتب رقم هاتف صحيح";
   const login = { email: user + "@dawrak.app", password: $("pass").value };
   $("go").disabled = true;
   $("msg").textContent = "لحظة...";
   const { error } = signup
-    ? await db.auth.signUp({ ...login, options: { data: { display_name: name, role } } })
+    ? await db.auth.signUp({ ...login, options: { data: { display_name: name, role, ...(role === "customer" && { phone }) } } })
     : await db.auth.signInWithPassword(login);
   $("go").disabled = false;
   if (error) {

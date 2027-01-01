@@ -18,6 +18,11 @@ async function startCustomer(session) {
 
   $("hello").insertAdjacentHTML("afterend", `
     <div id="customer">
+      <div id="needphone" hidden>
+        <p>أضف رقم هاتفك عشان تقدر تحجز (بيشوفه الحلاق بس)</p>
+        <input id="ph" type="tel" dir="ltr" placeholder="رقم الهاتف">
+        <button id="savePh">حفظ الرقم</button>
+      </div>
       <input id="q" placeholder="اسم مستخدم الحلاق" autocapitalize="none" dir="auto">
       <button id="search">بحث</button>
       <div id="shop" hidden>
@@ -33,6 +38,16 @@ async function startCustomer(session) {
     </div>`);
 
   $("bell").onclick = askPermission;
+  $("savePh").onclick = async () => {
+    const phone = cleanPhone($("ph").value);
+    if (!phone) return $("msg").textContent = "اكتب رقم هاتف صحيح";
+    const { error } = await db.rpc("set_phone", { p_phone: phone });
+    $("msg").textContent = error ? error.message : "تم حفظ الرقم";
+    if (!error) $("needphone").hidden = true;
+  };
+  db.from("phones").select("id").eq("id", id).maybeSingle().then(({ data, error }) => {
+    if (!data && !error && $("needphone")) $("needphone").hidden = false;
+  });
   $("search").onclick = async () => {
     const u = $("q").value.trim().toLowerCase();
     const { data } = await db.from("profiles").select("id, display_name")
